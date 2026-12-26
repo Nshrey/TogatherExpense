@@ -128,7 +128,7 @@
       <section id="settings" class="section data">
         <div class="section-head"><h2>Your data</h2></div>
         <article class="card settings-card">
-          <div class="storage-info"><span class="storage-icon" aria-hidden="true">↻</span><div><h3>Storage</h3><p class="sub" id="syncNote">Saved only in this browser.</p><p class="sub" id="lastBackup"></p></div></div>
+          <div class="storage-info"><span class="storage-icon" aria-hidden="true">↻</span><div><h3>Storage &amp; sync</h3><p class="sub" id="syncNote">Saved only in this browser.</p><p class="sub" id="lastBackup"></p></div></div>
           <div class="data-actions">
             <button class="secondary" id="exportBtn">Download backup</button>
             <button class="secondary" id="restoreBtn">Restore backup</button>
@@ -160,7 +160,7 @@
   <dialog id="loginDialog" aria-labelledby="loginTitle">
     <form id="loginForm">
       <div class="dialog-head"><h2 id="loginTitle">Sign in</h2><button type="button" class="close-button" data-close aria-label="Close">×</button></div>
-      <p class="sub">Keep your entries safe in your account and on all your devices.</p>
+      <p class="sub">A and N use the same email and password. You only need to do this once on each device.</p>
       <div class="field"><label for="loginEmail">Email</label><input id="loginEmail" type="email" autocomplete="username" required></div>
       <div class="field"><label for="loginPassword">Password</label><input id="loginPassword" type="password" autocomplete="current-password" required></div>
       <p class="form-error" id="loginError" role="alert"></p>
@@ -176,8 +176,7 @@
 
   <script src="src/js/app.js"></script>
   <script src="src/js/supabase-config.js"></script>
-  <!-- Sign-in and sync are off for now. To turn them back on, uncomment the next line.
-  <script src="src/js/supabase.js"></script> -->
+  <script src="src/js/supabase.js"></script>
   <script src="src/js/sync.js"></script>
   <script>
     // Keep the original PWA entry point; register it when the deployed worker exists.

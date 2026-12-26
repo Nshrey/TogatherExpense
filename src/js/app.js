@@ -138,7 +138,7 @@ function commit(next, message, canUndo) {
     return false;
   }
   render();
-  toast(message, canUndo ? before : null);
+  toast(message, canUndo ? { before, after: next } : null);
   showStatus();
   sync();
   return true;
@@ -530,7 +530,12 @@ $("confirmClear").onclick = () => {
   commit([], "Everything cleared", true);
 };
 $("undoBtn").onclick = () => {
-  if (undoList) commit(undoList, "Undone");
+  if (!undoList) return;
+  // Reverse only what that action changed, so entries that arrived from the other phone stay.
+  const was = new Map(undoList.before.map((e) => [e.id, JSON.stringify(e)]));
+  const became = new Map(undoList.after.map((e) => [e.id, JSON.stringify(e)]));
+  const touched = (e) => was.get(e.id) !== became.get(e.id);
+  commit([...expenses.filter((e) => !touched(e)), ...undoList.before.filter(touched)], "Undone");
 };
 // Keep two open tabs in step, so one can't overwrite the other's entries.
 addEventListener("storage", (ev) => {

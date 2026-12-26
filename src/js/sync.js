@@ -96,6 +96,12 @@ async function push(userId) {
   store(expenses, left);
 }
 
+const fingerprint = (list) =>
+  list
+    .map((e) => JSON.stringify(e))
+    .sort()
+    .join();
+
 async function sync() {
   if (!db || !user) return;
   if (syncing) {
@@ -113,15 +119,16 @@ async function sync() {
     const cloud = await pull();
     if (!user || user.id !== userId) return;
     // The account wins, except for entries still waiting to be sent from here.
-    store(
-      [
-        ...cloud.filter((e) => !(e.id in pending)),
-        ...expenses.filter((e) => e.id in pending),
-      ],
-      pending,
-    );
+    const merged = [
+      ...cloud.filter((e) => !(e.id in pending)),
+      ...expenses.filter((e) => e.id in pending),
+    ];
     lastSync = new Date();
-    render();
+    // Redraw only if something changed, so regular checks don't interrupt anyone.
+    if (fingerprint(merged) !== fingerprint(expenses)) {
+      store(merged, pending);
+      render();
+    }
   } catch (err) {
     console.error("Sync failed", err);
     syncError = !navigator.onLine
@@ -162,8 +169,7 @@ function showStatus() {
   btn.hidden = !db;
   btn.textContent = !user
     ? "Sign in"
-    : syncing
-      ? "Syncing…"
+    : syncing && (n || !lastSync) ? "Syncing…"
       : !navigator.onLine
         ? "Offline"
         : syncError
@@ -220,6 +226,7 @@ $("signOutBtn").onclick = async () => {
   if (error)
     return toast("Couldn't sign out. Check your connection and try again.");
   store([], {});
+  lastSync = null;
   [OWNER_KEY, SNAPSHOT_KEY].forEach((k) => localStorage.removeItem(k));
   render();
   showStatus();
@@ -239,8 +246,9 @@ if (db) {
   document.addEventListener("visibilitychange", () => {
     if (!document.hidden) sync();
   });
+  // Pick up the other person's changes while the app is open.
   setInterval(() => {
-    if (pendingCount()) sync();
-  }, 60000);
+    if (!document.hidden || pendingCount()) sync();
+  }, 20000);
 }
 showStatus();
