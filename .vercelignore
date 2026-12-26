@@ -1,0 +1,6 @@
+# Not needed on the live site
+together-backup-*.json
+together-expenses-backup*.json
+supabase-setup.sql
+.env
+.env.*

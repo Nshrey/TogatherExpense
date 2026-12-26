@@ -1,0 +1,19 @@
+# Backups contain your real expenses: never commit them
+together-backup-*.json
+together-expenses-backup*.json
+
+# Secrets (supabase-config.js is NOT here on purpose: its key is public and the site needs it)
+.env
+.env.*
+
+# Vercel and Node
+.vercel/
+node_modules/
+
+# Computer and editor clutter
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+*.log

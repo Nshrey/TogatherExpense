@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#f7f4ef" />
+    <title>together. — Our little expense book</title>
+    <link rel="stylesheet" href="src/css/styles.css" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="icon" href="icons/icon-192.png" />
+    <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+    <meta name="apple-mobile-web-app-title" content="together." />
+  </head>
+  <body>
+    <div class="shell">
+      <header class="top">
+        <div class="brand">
+          <div class="logo" aria-hidden="true">♡</div>
+          <div>
+            <h1>together.</h1>
+            <p>our little expense book</p>
+          </div>
+        </div>
+        <div class="top-actions">
+          <span class="pill">A + N</span
+          ><button class="secondary" id="accountBtn" hidden>Sign in</button>
+        </div>
+      </header>
+
+      <div class="grid">
+        <div class="card hero">
+          <div class="eyebrow">All the little things, together</div>
+          <div class="big" id="total">₹0</div>
+          <p class="sub">Total recorded expenses</p>
+          <div class="stats">
+            <div class="stat">
+              <span class="eyebrow">This month</span
+              ><strong id="monthTotal">₹0</strong>
+            </div>
+            <div class="stat">
+              <span class="eyebrow">Expenses</span><strong id="count">0</strong>
+            </div>
+          </div>
+        </div>
+        <div class="card settle">
+          <div class="eyebrow">Current settlement</div>
+          <div class="balance" id="settlement"></div>
+          <p class="sub" id="settlementNote"></p>
+          <button class="primary" id="payBtn">Record payment</button>
+        </div>
+      </div>
+
+      <div class="section-head">
+        <h2>Add an expense</h2>
+        <span class="sub">Choose how it was paid</span>
+      </div>
+      <div class="types">
+        <button class="type" data-kind="A_SPLIT">
+          <span class="ico">👥</span><b>Paid by A</b
+          ><small>Split equally</small>
+        </button>
+        <button class="type" data-kind="N_SPLIT">
+          <span class="ico">👥</span><b>Paid by N</b
+          ><small>Split equally</small>
+        </button>
+        <button class="type" data-kind="A_TREAT">
+          <span class="ico">🎁</span><b>A's treat</b><small>No split</small>
+        </button>
+        <button class="type" data-kind="N_TREAT">
+          <span class="ico">🎁</span><b>N's treat</b><small>No split</small>
+        </button>
+      </div>
+
+      <div class="section-head">
+        <h2>Where it went</h2>
+        <select id="monthFilter" aria-label="Month"></select>
+      </div>
+      <div class="card breakdown" id="breakdown"></div>
+
+      <div class="section-head"><h2>History</h2></div>
+      <div class="filters" id="filters">
+        <button class="filter active" data-filter="ALL">All</button>
+        <button class="filter" data-filter="A_SPLIT">A split</button>
+        <button class="filter" data-filter="N_SPLIT">N split</button>
+        <button class="filter" data-filter="A_TREAT">A's treat</button>
+        <button class="filter" data-filter="N_TREAT">N's treat</button>
+        <button class="filter" data-filter="PAY">Payments</button>
+      </div>
+      <div class="card history" id="history"></div>
+
+      <div class="data">
+        <p class="sub">
+          <span id="syncNote">Saved only in this browser.</span>
+          <span id="lastBackup"></span>
+        </p>
+        <div>
+          <button class="quiet" id="exportBtn">Back up</button
+          ><button class="quiet" id="restoreBtn">Restore a backup</button>
+          <button class="quiet" id="clearBtn">Clear all data</button
+          ><button class="quiet" id="signOutBtn" hidden>Sign out</button>
+          <input
+            type="file"
+            id="restoreFile"
+            accept=".json,application/json"
+            hidden
+          />
+        </div>
+      </div>
+      <div class="foot">Made for A + N · together, not keeping score.</div>
+    </div>
+
+    <dialog id="entryDialog" aria-labelledby="modalTitle">
+      <form id="entryForm">
+        <h2 id="modalTitle"></h2>
+        <fieldset class="field">
+          <legend id="kindLegend"></legend>
+          <div class="choices" id="kindChoices"></div>
+        </fieldset>
+        <div class="field">
+          <label for="amount">Amount (₹)</label
+          ><input
+            id="amount"
+            type="number"
+            inputmode="decimal"
+            min="0.01"
+            step="0.01"
+            placeholder="e.g. 850"
+            required
+          />
+        </div>
+        <div class="field">
+          <label for="description" id="descLabel"></label
+          ><input id="description" maxlength="90" />
+        </div>
+        <div class="field" id="categoryField">
+          <label for="category">Category</label
+          ><select id="category">
+            <option>Food &amp; drinks</option>
+            <option>Travel</option>
+            <option>Shopping</option>
+            <option>Groceries</option>
+            <option>Dates &amp; outings</option>
+            <option>Home</option>
+            <option>Other</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="expenseDate">Date</label
+          ><input id="expenseDate" type="date" required />
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="secondary" data-close>Cancel</button
+          ><button class="primary" id="saveBtn"></button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="loginDialog" aria-labelledby="loginTitle">
+      <form id="loginForm">
+        <h2 id="loginTitle">Sign in</h2>
+        <p class="sub">
+          Keeps your entries safe in your account and on all your devices.
+        </p>
+        <div class="field">
+          <label for="loginEmail">Email</label
+          ><input
+            id="loginEmail"
+            type="email"
+            autocomplete="username"
+            required
+          />
+        </div>
+        <div class="field">
+          <label for="loginPassword">Password</label
+          ><input
+            id="loginPassword"
+            type="password"
+            autocomplete="current-password"
+            required
+          />
+        </div>
+        <p class="form-error" id="loginError" role="alert"></p>
+        <div class="modal-actions">
+          <button type="button" class="secondary" data-close>Cancel</button
+          ><button class="primary" id="loginSubmit">Sign in</button>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="clearDialog" aria-labelledby="clearTitle">
+      <h2 id="clearTitle">Clear all data?</h2>
+      <p class="sub">
+        This removes every expense and payment saved in this browser. Download a
+        backup first if you might want them again. <span id="clearNote"></span>
+      </p>
+      <div class="modal-actions">
+        <button class="secondary" data-close>Cancel</button>
+        <button class="secondary" id="clearBackup">Download backup</button>
+        <button class="danger" id="confirmClear">Clear everything</button>
+      </div>
+    </dialog>
+
+    <div class="toast" id="toast" role="status" hidden>
+      <span id="toastText"></span><button id="undoBtn">Undo</button>
+    </div>
+
+    <script src="src/js/app.js"></script>
+    <script src="src/js/supabase-config.js"></script>
+    <script src="src/js/supabase.js"></script>
+    <script src="src/js/sync.js"></script>
+    <script>
+      // Offline support, only when opened from a website (not by double-clicking the file).
+      if ("serviceWorker" in navigator && location.protocol.startsWith("http"))
+        navigator.serviceWorker.register("/sw.js");
+    </script>
+  </body>
+</html>
