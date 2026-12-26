@@ -19,8 +19,16 @@ const EFFECT = {
 };
 
 const $ = (id) => document.getElementById(id);
-const money = (n) =>
-  "₹" + Number(n || 0).toLocaleString("en-IN", { maximumFractionDigits: 2 });
+const money = (n) => {
+  const value = Math.round(Number(n || 0) * 100) / 100;
+  return (
+    "₹" +
+    value.toLocaleString("en-IN", {
+      minimumFractionDigits: Number.isInteger(value) ? 0 : 2,
+      maximumFractionDigits: 2,
+    })
+  );
+};
 const safe = (s) =>
   String(s).replace(
     /[&<>"']/g,
@@ -152,6 +160,79 @@ const balance = () =>
     expenses.reduce((s, e) => s + e.amount * EFFECT[e.kind], 0) * 100,
   ) / 100;
 
+const categoryStyle = {
+  "Food & drinks": ["#6e9e83", "🍴"],
+  Travel: ["#638aab", "🚆"],
+  Shopping: ["#c18b96", "🛍"],
+  Groceries: ["#a2ad69", "🛒"],
+  "Dates & outings": ["#a995c4", "♡"],
+  Home: ["#cb9a66", "⌂"],
+  Other: ["#88948b", "▤"],
+};
+const categoryLook = (name) =>
+  Object.hasOwn(categoryStyle, name) ? categoryStyle[name] : categoryStyle.Other;
+const compactMoney = (value) =>
+  "₹" + Number(value).toLocaleString("en-IN", {
+    notation: "compact",
+    maximumFractionDigits: 1,
+  });
+
+function renderBreakdown(period, periodName) {
+  const cats = new Map();
+  const total = sum(period);
+  period.forEach((e) => cats.set(e.category, (cats.get(e.category) || 0) + e.amount));
+  const entries = [...cats].sort((a, b) => b[1] - a[1]);
+  if (!entries.length) {
+    $("breakdown").innerHTML = '<div class="empty-chart"><div class="donut" aria-hidden="true"><div class="donut-center">◔</div></div><strong>No expenses in this period</strong><p class="sub">Add an expense to see the category breakdown.</p></div>';
+    return;
+  }
+  let offset = 0;
+  const gradient = entries.map(([name, amount]) => {
+    const start = offset;
+    offset += amount / total * 100;
+    return `${categoryLook(name)[0]} ${start.toFixed(4)}% ${offset.toFixed(4)}%`;
+  }).join(", ");
+  $("breakdown").innerHTML = `
+    <div class="breakdown-content">
+      <div class="donut" style="background:conic-gradient(${gradient})" role="img" aria-label="${safe(periodName)} expenses total ${money(total)}, by category">
+        <div class="donut-center"><strong>${money(total)}</strong><small>Total spent</small></div>
+      </div>
+      <div class="category-list">${entries.map(([name, amount]) => {
+        const color = categoryLook(name)[0];
+        const pct = amount / total * 100;
+        return `<div class="cat"><span class="dot" style="background:${color}" aria-hidden="true"></span><span class="cat-name">${safe(name)} <span class="cat-percent">${Math.round(pct)}%</span></span><span class="amt">${money(amount)}</span><span class="bar" aria-hidden="true"><i style="width:${pct}%;background:${color}"></i></span></div>`;
+      }).join("")}</div>
+    </div>`;
+}
+function renderTrend(spent, period, periodName) {
+  const now = new Date();
+  const months = Array.from({ length: 6 }, (_, i) => {
+    const date = new Date(now.getFullYear(), now.getMonth() - 5 + i, 1, 12);
+    const key = date.getFullYear() + "-" + String(date.getMonth() + 1).padStart(2, "0");
+    return { key, label: date.toLocaleDateString("en-IN", { month: "short" }), full: date.toLocaleDateString("en-IN", { month: "long", year: "numeric" }), amount: 0 };
+  });
+  const byMonth = new Map(months.map((m) => [m.key, m]));
+  spent.forEach((e) => {
+    const m = byMonth.get(month(e.date));
+    if (m) m.amount += e.amount;
+  });
+  const highest = Math.max(...months.map((m) => m.amount), 1);
+  const total = months.reduce((n, m) => n + m.amount, 0);
+  $("trend").innerHTML = `
+    <div class="trend-summary"><strong>${money(total)}</strong><span>6-month total</span></div>
+    <div class="trend-bars" role="group" aria-label="Monthly spending totals">${months.map((m, i) => `
+      <div class="trend-cell" role="img" title="${safe(m.full)}: ${money(m.amount)}" aria-label="${safe(m.full)}: ${money(m.amount)}">
+        <span class="trend-value" aria-hidden="true">${compactMoney(m.amount)}</span><div class="bar-track" aria-hidden="true"><div class="trend-bar${i === 5 ? " current" : ""}" style="--height:${(m.amount / highest * 100).toFixed(2)}%"></div></div>
+        <small class="${i === 5 ? "current" : ""}" aria-hidden="true">${safe(m.label)}</small>
+      </div>`).join("")}
+    </div>`;
+  const a = sum(period.filter((e) => e.kind.startsWith("A_")));
+  const n = sum(period.filter((e) => e.kind.startsWith("N_")));
+  $("contribution").innerHTML = `<div class="contribution-label"><span>Who paid for expenses?</span><span class="sub">${safe(periodName)}</span></div>
+    <div class="split-track" aria-hidden="true">${a + n > 0 ? `<i class="split-a" style="width:${a / (a + n) * 100}%"></i><i class="split-n" style="width:${n / (a + n) * 100}%"></i>` : ""}</div>
+    <div class="split-legend"><span>A paid <b>${money(a)}</b></span><span>N paid <b>${money(n)}</b></span></div>`;
+}
+
 function render() {
   const spent = expenses.filter((e) => !isPay(e)),
     bal = balance();
@@ -161,14 +242,22 @@ function render() {
   );
   $("count").textContent = spent.length;
   $("settlement").textContent = !bal
-    ? "All settled ♡"
+    ? "All settled"
     : `${bal > 0 ? "N owes A" : "A owes N"} ${money(Math.abs(bal))}`;
   $("settlement").classList.toggle("even", !bal);
   $("settlementNote").textContent = bal
     ? "From split expenses, after any payments."
-    : "No one owes anything right now.";
+    : "No outstanding balance between you.";
   $("payBtn").hidden = !bal;
-
+  document.querySelector(".settle").classList.toggle("has-balance", !!bal);
+  $("settlementState").textContent = bal ? "↗" : "✓";
+  const from = bal > 0 ? "N" : "A";
+  const to = bal > 0 ? "A" : "N";
+  for (const [id, initial] of [["fromAvatar", from], ["toAvatar", to]]) {
+    $(id).textContent = initial;
+    $(id).className = "avatar avatar-" + initial.toLowerCase();
+  }
+  $("transferLine").textContent = bal ? "→" : "♡";
   const sel = $("monthFilter"),
     old = sel.value,
     months = [...new Set(expenses.map((e) => month(e.date)))].sort().reverse();
@@ -182,35 +271,14 @@ function render() {
       .join("");
   sel.value = months.includes(old) ? old : "all";
   const inMonth = (e) => sel.value === "all" || month(e.date) === sel.value;
-
-  const cats = {},
-    period = spent.filter(inMonth),
-    periodTotal = sum(period);
-  period.forEach(
-    (e) => (cats[e.category] = (cats[e.category] || 0) + e.amount),
-  );
-  $("breakdown").innerHTML = period.length
-    ? `<div class="period"><span>${safe(sel.selectedOptions[0].textContent)}</span><span>${money(periodTotal)}</span></div>` +
-      Object.entries(cats)
-        .sort((a, b) => b[1] - a[1])
-        .map(
-          ([name, amt]) =>
-            `<div class="cat"><span>${safe(name)}</span><span class="bar"><i style="width:${(amt / periodTotal) * 100}%"></i></span><span class="amt">${money(amt)}</span></div>`,
-        )
-        .join("")
-    : '<p class="sub">Add an expense to see it by category.</p>';
-
-  const rows = expenses
-    .filter(
-      (e) =>
-        inMonth(e) &&
-        (activeFilter === "ALL" ||
-          (activeFilter === "PAY" ? isPay(e) : e.kind === activeFilter)),
-    )
-    .sort((a, b) => b.date.localeCompare(a.date) || b.created - a.created);
-  $("history").innerHTML = rows.length
-    ? rows.map(row).join("")
-    : `<div class="empty"><div class="ico">🧾</div>${expenses.length ? "Nothing in this view yet." : "Your shared story starts with the first expense."}</div>`;
+  // The same month choice, repeated beside the transaction search.
+  $("historyMonth").innerHTML = sel.innerHTML;
+  $("historyMonth").value = sel.value;
+  const periodName = sel.selectedOptions[0].textContent;
+  const period = spent.filter(inMonth);
+  renderBreakdown(period, periodName);
+  renderTrend(spent, period, periodName);
+  renderHistory();
 
   let last = null;
   try {
@@ -220,22 +288,48 @@ function render() {
     ? `Last backup: ${showDate(last, { day: "numeric", month: "short", year: "numeric" })}.`
     : "No backup yet.";
 }
+function renderHistory() {
+  const selectedMonth = $("monthFilter").value;
+  const query = $("historySearch").value.trim().toLocaleLowerCase();
+  const order = $("sortOrder").value;
+  const rows = expenses.filter((e) =>
+    (selectedMonth === "all" || month(e.date) === selectedMonth) &&
+    (activeFilter === "ALL" || (activeFilter === "PAY" ? isPay(e) : e.kind === activeFilter)) &&
+    (!query || [describe(e), e.category, LABELS[e.kind], e.date, money(e.amount), String(e.amount)].join(" ").toLocaleLowerCase().includes(query))
+  );
+  const latest = (a, b) => b.date.localeCompare(a.date) || b.created - a.created;
+  rows.sort((a, b) => order === "highest" ? b.amount - a.amount || latest(a, b) : order === "lowest" ? a.amount - b.amount || latest(a, b) : order === "oldest" ? latest(b, a) : latest(a, b));
+  $("historySummary").textContent = `${rows.length} ${rows.length === 1 ? "transaction" : "transactions"} · ${$("monthFilter").selectedOptions[0]?.textContent || "All time"}`;
+  if (!rows.length) {
+    $("history").innerHTML = `<div class="empty"><span class="ico" aria-hidden="true">▤</span><strong>${expenses.length ? "No matching transactions" : "Your shared story starts here"}</strong><p>${expenses.length ? "Try another search, period or type." : "Add your first expense to get started."}</p><button class="secondary" type="button" ${expenses.length ? "data-reset" : "data-add"}>${expenses.length ? "Clear filters" : "Add an expense"}</button></div>`;
+    return;
+  }
+  let prev = null;
+  const group = ["newest","oldest"].includes(order);
+  $("history").innerHTML = rows.map((e) => {
+    let heading = "";
+    if (group && e.date !== prev) {
+      heading = `<div class="date-group">${e.date === today() ? "Today · " : ""}${safe(showDate(e.date, {weekday:"short", day:"numeric", month:"short", year:"numeric"}))}</div>`;
+      prev = e.date;
+    }
+    return heading + row(e);
+  }).join("");
+}
 function row(e) {
-  const pay = isPay(e),
-    note = describe(e),
-    title = note || (pay ? LABELS[e.kind] : e.category);
+  const pay = isPay(e);
+  const note = describe(e);
+  const title = note || (pay ? LABELS[e.kind] : e.category);
+  const grouped = ["newest","oldest"].includes($("sortOrder").value);
   const meta = [
     title !== LABELS[e.kind] && LABELS[e.kind],
     !pay && title !== e.category && e.category,
-    showDate(e.date, { day: "numeric", month: "short", year: "numeric" }),
-  ]
-    .filter(Boolean)
-    .join(" · ");
-  return `<div class="expense${pay ? " payment" : ""}"><div class="exp-ico" aria-hidden="true">${pay ? "🤝" : e.kind.endsWith("TREAT") ? "🎁" : "🧾"}</div>
+    !grouped && showDate(e.date, { day: "numeric", month: "short", year: "numeric" }),
+  ].filter(Boolean).join(" · ");
+  const icon = pay ? "↔" : e.kind.endsWith("TREAT") ? "♡" : categoryLook(e.category)[1];
+  return `<div class="expense${pay ? " payment" : ""}"><div class="exp-ico" aria-hidden="true">${icon}</div>
     <div class="exp-main"><b>${safe(title)}</b><small>${safe(meta)}</small></div><div class="exp-amt">${money(e.amount)}</div>
     <div class="exp-actions"><button data-edit="${safe(e.id)}" aria-label="Edit ${safe(title)}">Edit</button><button data-delete="${safe(e.id)}" aria-label="Delete ${safe(title)}">Delete</button></div></div>`;
 }
-
 function openEntry(kind, entry = null) {
   const pay = kind in PAY_KINDS;
   editingId = entry ? entry.id : null;
@@ -273,6 +367,7 @@ function openEntry(kind, entry = null) {
   $("category").value = entry && !pay ? entry.category : "Food & drinks";
   if (!$("category").value) $("category").value = "Other";
   $("expenseDate").value = entry ? entry.date : today();
+  $("entryError").textContent = "";
   $("entryDialog").showModal();
   $("amount").focus();
 }
@@ -291,11 +386,19 @@ $("entryForm").onsubmit = (ev) => {
     date: $("expenseDate").value,
     created: old ? old.created : Date.now(),
   };
-  $("entryDialog").close();
-  commit(
+  if (!(e.amount > 0) || !Number.isFinite(e.amount)) {
+    $("entryError").textContent = "Enter a valid amount greater than zero.";
+    return;
+  }
+  if (commit(
     old ? expenses.map((x) => (x.id === e.id ? e : x)) : [...expenses, e],
     `${pay ? "Payment" : "Expense"} ${old ? "updated" : "saved"}`,
-  );
+    true,
+  )) {
+    $("entryDialog").close();
+  } else {
+    $("entryError").textContent = "Couldn't save this entry. Please check browser storage and try again.";
+  }
 };
 
 function backup() {
@@ -338,7 +441,17 @@ $("restoreFile").onchange = async (ev) => {
 };
 
 $("history").onclick = (ev) => {
-  const { edit, delete: del } = ev.target.dataset;
+  const button = ev.target.closest("button");
+  if (!button) return;
+  const { edit, delete: del } = button.dataset;
+  if (button.hasAttribute("data-add")) return openEntry("A_SPLIT");
+  if (button.hasAttribute("data-reset")) {
+    $("historySearch").value = "";
+    $("monthFilter").value = "all";
+    setFilter("ALL");
+    render();
+    return;
+  }
   if (edit) {
     const e = expenses.find((x) => x.id === edit);
     if (e) openEntry(e.kind, e);
@@ -350,14 +463,57 @@ $("history").onclick = (ev) => {
       true,
     );
 };
+function setFilter(value) {
+  activeFilter = value;
+  document.querySelectorAll(".filter").forEach((button) => {
+    const selected = button.dataset.filter === value;
+    button.classList.toggle("active", selected);
+    button.setAttribute("aria-pressed", String(selected));
+  });
+}
 $("filters").onclick = (ev) => {
-  if (!ev.target.dataset.filter) return;
-  activeFilter = ev.target.dataset.filter;
-  document
-    .querySelectorAll(".filter")
-    .forEach((b) => b.classList.toggle("active", b === ev.target));
+  const button = ev.target.closest("[data-filter]");
+  if (!button) return;
+  setFilter(button.dataset.filter);
+  renderHistory();
+};
+$("historySearch").oninput = renderHistory;
+$("sortOrder").onchange = renderHistory;
+$("historyMonth").onchange = () => {
+  $("monthFilter").value = $("historyMonth").value;
   render();
 };
+$("newExpenseBtn").onclick = $("historyAddBtn").onclick = $("navAddBtn").onclick = () => openEntry("A_SPLIT");
+function applyTheme(theme) {
+  document.documentElement.dataset.theme = theme;
+  const dark = theme === "dark";
+  $("themeIcon").textContent = dark ? "☀" : "☾";
+  $("themeBtn").setAttribute("aria-label", dark ? "Switch to light mode" : "Switch to dark mode");
+  $("themeBtn").title = $("themeBtn").getAttribute("aria-label");
+  document.querySelector('meta[name="theme-color"]').content = dark ? "#151c19" : "#f7f5f0";
+}
+applyTheme(document.documentElement.dataset.theme || "light");
+$("themeBtn").onclick = () => {
+  const theme = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+  applyTheme(theme);
+  try { localStorage.setItem("together_theme", theme); } catch {}
+};
+$("todayLabel").textContent = showDate(today(), { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+// Highlight the menu item for the section on screen.
+const navLinks = [...document.querySelectorAll("a.nav-link")];
+function setNav() {
+  const atEnd = scrollY > 0 && innerHeight + scrollY >= document.documentElement.scrollHeight - 4;
+  const reached = navLinks.filter((link) => document.querySelector(link.hash).getBoundingClientRect().top <= innerHeight * 0.35);
+  const current = atEnd ? navLinks.at(-1) : reached.at(-1) || navLinks[0];
+  navLinks.forEach((link) => {
+    link.classList.toggle("active", link === current);
+    if (link === current) link.setAttribute("aria-current", "location");
+    else link.removeAttribute("aria-current");
+  });
+}
+addEventListener("scroll", setNav, { passive: true });
+addEventListener("resize", setNav);
+setNav();
 document
   .querySelectorAll(".type")
   .forEach((b) => (b.onclick = () => openEntry(b.dataset.kind)));

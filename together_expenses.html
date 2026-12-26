@@ -1,216 +1,188 @@
 <!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <meta name="theme-color" content="#f7f4ef" />
-    <title>together. — Our little expense book</title>
-    <link rel="stylesheet" href="src/css/styles.css" />
-    <link rel="manifest" href="manifest.webmanifest" />
-    <link rel="icon" href="icons/icon-192.png" />
-    <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
-    <meta name="apple-mobile-web-app-title" content="together." />
-  </head>
-  <body>
-    <div class="shell">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f7f5f0">
+  <title>together. — Our little expense book</title>
+  <script>
+    try {
+      const mode = localStorage.getItem("together_theme");
+      document.documentElement.dataset.theme = mode === "dark" ? "dark" : "light";
+    } catch {}
+  </script>
+  <link rel="stylesheet" href="src/css/styles.css">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-title" content="together.">
+</head>
+<body>
+  <svg hidden>
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-pie" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4v10.5z"/><path d="M13.5 3.5a7.5 7.5 0 0 1 7 7h-7z"/></symbol>
+    <symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/></symbol>
+    <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.5"/><circle cx="8" cy="17" r="2.5"/></symbol>
+    <symbol id="i-bars" viewBox="0 0 24 24"><path d="M6 20v-7M12 20V5M18 20v-10"/></symbol>
+  </svg>
+  <a class="skip-link" href="#overview">Skip to dashboard</a>
+  <div class="shell">
+    <aside class="sidebar">
+      <a class="brand" href="#overview" aria-label="Together — home">
+        <span class="logo" aria-hidden="true">♡</span>
+        <span><strong>together<span>.</span></strong><small>Our little expense book</small></span>
+      </a>
+      <nav class="nav" aria-label="Dashboard">
+        <a href="#overview" class="nav-link active"><svg class="icon" aria-hidden="true"><use href="#i-home"/></svg>Overview</a>
+        <button type="button" class="nav-link" id="navAddBtn"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg>Add expense</button>
+        <a href="#insights" class="nav-link"><svg class="icon" aria-hidden="true"><use href="#i-pie"/></svg>Insights</a>
+        <a href="#transactions" class="nav-link"><svg class="icon" aria-hidden="true"><use href="#i-list"/></svg>Transactions</a>
+        <a href="#settings" class="nav-link"><svg class="icon" aria-hidden="true"><use href="#i-sliders"/></svg>Settings</a>
+      </nav>
+      <div class="sidebar-bottom">
+        <div class="mini-couple"><span class="avatar avatar-a">A</span><span class="avatar avatar-n">N</span></div>
+        <div><strong>A + N</strong><small>One shared expense book</small></div>
+      </div>
+    </aside>
+
+    <main class="main" id="overview">
       <header class="top">
-        <div class="brand">
-          <div class="logo" aria-hidden="true">♡</div>
-          <div>
-            <h1>together.</h1>
-            <p>our little expense book</p>
-          </div>
-        </div>
+        <div class="mobile-brand"><span class="logo" aria-hidden="true">♡</span><strong>together<span>.</span></strong></div>
+        <div class="welcome"><p id="todayLabel" class="current-date"></p><h1>Our expense book<span>.</span></h1></div>
         <div class="top-actions">
-          <span class="pill">A + N</span
-          ><button class="secondary" id="accountBtn" hidden>Sign in</button>
+          <button class="icon-button theme-toggle" id="themeBtn" type="button" aria-label="Switch to dark mode" title="Switch to dark mode"><span id="themeIcon" aria-hidden="true">☾</span></button>
+          <button class="account-button" id="accountBtn" hidden>Sign in</button>
+          <button class="primary header-add" id="newExpenseBtn" type="button"><span aria-hidden="true">＋</span> Add expense</button>
         </div>
       </header>
 
-      <div class="grid">
-        <div class="card hero">
-          <div class="eyebrow">All the little things, together</div>
+      <section class="grid" aria-label="Expense overview">
+        <article class="card hero">
+          <div class="hero-top"><span class="hero-label">Total recorded expenses</span><span class="hero-heart" aria-hidden="true">♡</span></div>
           <div class="big" id="total">₹0</div>
-          <p class="sub">Total recorded expenses</p>
           <div class="stats">
-            <div class="stat">
-              <span class="eyebrow">This month</span
-              ><strong id="monthTotal">₹0</strong>
-            </div>
-            <div class="stat">
-              <span class="eyebrow">Expenses</span><strong id="count">0</strong>
-            </div>
+            <div class="stat"><span>This month</span><strong id="monthTotal">₹0</strong></div>
+            <div class="stat"><span>Expenses</span><strong id="count">0</strong></div>
           </div>
-        </div>
-        <div class="card settle">
-          <div class="eyebrow">Current settlement</div>
-          <div class="balance" id="settlement"></div>
+        </article>
+        <article class="card settle">
+          <div class="settle-top"><span class="card-label">Current settlement</span><span class="settle-state" id="settlementState" aria-hidden="true">✓</span></div>
+          <div class="transfer" aria-hidden="true">
+            <span class="avatar avatar-n" id="fromAvatar">N</span><span class="transfer-line" id="transferLine">♡</span><span class="avatar avatar-a" id="toAvatar">A</span>
+          </div>
+          <div class="balance" id="settlement">All settled</div>
           <p class="sub" id="settlementNote"></p>
-          <button class="primary" id="payBtn">Record payment</button>
+          <button class="primary settle-btn" id="payBtn" hidden>Record payment <span aria-hidden="true">↗</span></button>
+        </article>
+      </section>
+
+      <section id="add-expense" class="section">
+        <div class="section-head"><h2>Add an expense</h2><span class="sub">Choose how it was paid</span></div>
+        <div class="types">
+          <button class="type" data-kind="A_SPLIT"><span class="type-top"><span class="avatar avatar-a">A</span><span class="type-arrow" aria-hidden="true">↗</span></span><b>Paid by A</b><small>Split equally</small></button>
+          <button class="type" data-kind="N_SPLIT"><span class="type-top"><span class="avatar avatar-n">N</span><span class="type-arrow" aria-hidden="true">↗</span></span><b>Paid by N</b><small>Split equally</small></button>
+          <button class="type" data-kind="A_TREAT"><span class="type-top"><span class="type-icon treat-a" aria-hidden="true">♡</span><span class="type-arrow" aria-hidden="true">↗</span></span><b>A’s treat</b><small>No split</small></button>
+          <button class="type" data-kind="N_TREAT"><span class="type-top"><span class="type-icon treat-n" aria-hidden="true">♡</span><span class="type-arrow" aria-hidden="true">↗</span></span><b>N’s treat</b><small>No split</small></button>
         </div>
+      </section>
+
+      <section class="section" id="insights">
+        <div class="section-head">
+          <h2>Spending insights</h2>
+          <label class="period-select"><span class="sr-only">Filter insights and transactions by month</span><select id="monthFilter" aria-label="Filter insights and transactions by month"></select></label>
+        </div>
+        <div class="analytics-grid">
+          <article class="card analytics">
+            <div class="panel-head"><div><h3>Where it went</h3><p class="sub">Expenses by category</p></div><span class="panel-icon"><svg class="icon" aria-hidden="true"><use href="#i-pie"/></svg></span></div>
+            <div id="breakdown"></div>
+          </article>
+          <article class="card analytics trend-card">
+            <div class="panel-head"><div><h3>Spending over time</h3><p class="sub">Last 6 calendar months</p></div><span class="panel-icon"><svg class="icon" aria-hidden="true"><use href="#i-bars"/></svg></span></div>
+            <div id="trend" class="trend"></div>
+            <div class="contribution" id="contribution"></div>
+          </article>
+        </div>
+      </section>
+
+      <section id="transactions" class="section transactions">
+        <div class="section-head"><div><h2>Transactions</h2><p class="sub" id="historySummary" aria-live="polite"></p></div><button class="secondary history-add" id="historyAddBtn"><span aria-hidden="true">＋</span> Add expense</button></div>
+        <article class="card ledger">
+          <div class="ledger-toolbar">
+            <label class="search"><span aria-hidden="true">⌕</span><input id="historySearch" type="search" placeholder="Search transactions…" aria-label="Search transactions"></label>
+            <select id="historyMonth" aria-label="Show transactions from"></select>
+            <select id="sortOrder" aria-label="Sort transactions"><option value="newest">Newest first</option><option value="oldest">Oldest first</option><option value="highest">Amount: high to low</option><option value="lowest">Amount: low to high</option></select>
+          </div>
+          <div class="filters" id="filters" role="group" aria-label="Filter by type">
+            <button class="filter active" data-filter="ALL" aria-pressed="true">All</button>
+            <button class="filter" data-filter="A_SPLIT" aria-pressed="false">A split</button>
+            <button class="filter" data-filter="N_SPLIT" aria-pressed="false">N split</button>
+            <button class="filter" data-filter="A_TREAT" aria-pressed="false">A’s treat</button>
+            <button class="filter" data-filter="N_TREAT" aria-pressed="false">N’s treat</button>
+            <button class="filter" data-filter="PAY" aria-pressed="false">Payments</button>
+          </div>
+          <div class="history" id="history"></div>
+        </article>
+      </section>
+
+      <section id="settings" class="section data">
+        <div class="section-head"><h2>Your data</h2></div>
+        <article class="card settings-card">
+          <div class="storage-info"><span class="storage-icon" aria-hidden="true">↻</span><div><h3>Storage</h3><p class="sub" id="syncNote">Saved only in this browser.</p><p class="sub" id="lastBackup"></p></div></div>
+          <div class="data-actions">
+            <button class="secondary" id="exportBtn">Download backup</button>
+            <button class="secondary" id="restoreBtn">Restore backup</button>
+            <button class="secondary" id="signOutBtn" hidden>Sign out</button>
+            <button class="quiet danger-text" id="clearBtn">Clear all data</button>
+            <input type="file" id="restoreFile" accept=".json,application/json" hidden>
+          </div>
+        </article>
+      </section>
+      <footer class="foot">Made for A + N <span>♡</span> together, not keeping score.</footer>
+    </main>
+  </div>
+
+  <dialog id="entryDialog" aria-labelledby="modalTitle">
+    <form id="entryForm">
+      <div class="dialog-head"><h2 id="modalTitle"></h2><button type="button" class="close-button" data-close aria-label="Close">×</button></div>
+      <div class="field amount-field"><label for="amount">Amount</label><div class="amount-input"><span aria-hidden="true">₹</span><input id="amount" type="number" inputmode="decimal" min="0.01" step="0.01" placeholder="0.00" required></div></div>
+      <fieldset class="field"><legend id="kindLegend"></legend><div class="choices" id="kindChoices"></div></fieldset>
+      <div class="field"><label for="description" id="descLabel"></label><input id="description" maxlength="90"></div>
+      <div class="form-grid">
+        <div class="field" id="categoryField"><label for="category">Category</label><select id="category"><option>Food &amp; drinks</option><option>Travel</option><option>Shopping</option><option>Groceries</option><option>Dates &amp; outings</option><option>Home</option><option>Other</option></select></div>
+        <div class="field"><label for="expenseDate">Date</label><input id="expenseDate" type="date" required></div>
       </div>
+      <p class="form-error" id="entryError" role="alert"></p>
+      <div class="modal-actions"><button type="button" class="secondary" data-close>Cancel</button><button class="primary" id="saveBtn"></button></div>
+    </form>
+  </dialog>
 
-      <div class="section-head">
-        <h2>Add an expense</h2>
-        <span class="sub">Choose how it was paid</span>
-      </div>
-      <div class="types">
-        <button class="type" data-kind="A_SPLIT">
-          <span class="ico">👥</span><b>Paid by A</b
-          ><small>Split equally</small>
-        </button>
-        <button class="type" data-kind="N_SPLIT">
-          <span class="ico">👥</span><b>Paid by N</b
-          ><small>Split equally</small>
-        </button>
-        <button class="type" data-kind="A_TREAT">
-          <span class="ico">🎁</span><b>A's treat</b><small>No split</small>
-        </button>
-        <button class="type" data-kind="N_TREAT">
-          <span class="ico">🎁</span><b>N's treat</b><small>No split</small>
-        </button>
-      </div>
+  <dialog id="loginDialog" aria-labelledby="loginTitle">
+    <form id="loginForm">
+      <div class="dialog-head"><h2 id="loginTitle">Sign in</h2><button type="button" class="close-button" data-close aria-label="Close">×</button></div>
+      <p class="sub">Keep your entries safe in your account and on all your devices.</p>
+      <div class="field"><label for="loginEmail">Email</label><input id="loginEmail" type="email" autocomplete="username" required></div>
+      <div class="field"><label for="loginPassword">Password</label><input id="loginPassword" type="password" autocomplete="current-password" required></div>
+      <p class="form-error" id="loginError" role="alert"></p>
+      <div class="modal-actions"><button type="button" class="secondary" data-close>Cancel</button><button class="primary" id="loginSubmit">Sign in</button></div>
+    </form>
+  </dialog>
+  <dialog id="clearDialog" aria-labelledby="clearTitle">
+    <div class="dialog-head"><h2 id="clearTitle">Clear all data?</h2><button type="button" class="close-button" data-close aria-label="Close">×</button></div>
+    <p class="sub">This removes every expense and payment saved in this browser. Download a backup first if you might want them again. <span id="clearNote"></span></p>
+    <div class="modal-actions"><button class="secondary" data-close>Cancel</button><button class="secondary" id="clearBackup">Download backup</button><button class="danger" id="confirmClear">Clear everything</button></div>
+  </dialog>
+  <div class="toast" id="toast" role="status" hidden><span id="toastText"></span><button id="undoBtn">Undo</button></div>
 
-      <div class="section-head">
-        <h2>Where it went</h2>
-        <select id="monthFilter" aria-label="Month"></select>
-      </div>
-      <div class="card breakdown" id="breakdown"></div>
-
-      <div class="section-head"><h2>History</h2></div>
-      <div class="filters" id="filters">
-        <button class="filter active" data-filter="ALL">All</button>
-        <button class="filter" data-filter="A_SPLIT">A split</button>
-        <button class="filter" data-filter="N_SPLIT">N split</button>
-        <button class="filter" data-filter="A_TREAT">A's treat</button>
-        <button class="filter" data-filter="N_TREAT">N's treat</button>
-        <button class="filter" data-filter="PAY">Payments</button>
-      </div>
-      <div class="card history" id="history"></div>
-
-      <div class="data">
-        <p class="sub">
-          <span id="syncNote">Saved only in this browser.</span>
-          <span id="lastBackup"></span>
-        </p>
-        <div>
-          <button class="quiet" id="exportBtn">Back up</button
-          ><button class="quiet" id="restoreBtn">Restore a backup</button>
-          <button class="quiet" id="clearBtn">Clear all data</button
-          ><button class="quiet" id="signOutBtn" hidden>Sign out</button>
-          <input
-            type="file"
-            id="restoreFile"
-            accept=".json,application/json"
-            hidden
-          />
-        </div>
-      </div>
-      <div class="foot">Made for A + N · together, not keeping score.</div>
-    </div>
-
-    <dialog id="entryDialog" aria-labelledby="modalTitle">
-      <form id="entryForm">
-        <h2 id="modalTitle"></h2>
-        <fieldset class="field">
-          <legend id="kindLegend"></legend>
-          <div class="choices" id="kindChoices"></div>
-        </fieldset>
-        <div class="field">
-          <label for="amount">Amount (₹)</label
-          ><input
-            id="amount"
-            type="number"
-            inputmode="decimal"
-            min="0.01"
-            step="0.01"
-            placeholder="e.g. 850"
-            required
-          />
-        </div>
-        <div class="field">
-          <label for="description" id="descLabel"></label
-          ><input id="description" maxlength="90" />
-        </div>
-        <div class="field" id="categoryField">
-          <label for="category">Category</label
-          ><select id="category">
-            <option>Food &amp; drinks</option>
-            <option>Travel</option>
-            <option>Shopping</option>
-            <option>Groceries</option>
-            <option>Dates &amp; outings</option>
-            <option>Home</option>
-            <option>Other</option>
-          </select>
-        </div>
-        <div class="field">
-          <label for="expenseDate">Date</label
-          ><input id="expenseDate" type="date" required />
-        </div>
-        <div class="modal-actions">
-          <button type="button" class="secondary" data-close>Cancel</button
-          ><button class="primary" id="saveBtn"></button>
-        </div>
-      </form>
-    </dialog>
-
-    <dialog id="loginDialog" aria-labelledby="loginTitle">
-      <form id="loginForm">
-        <h2 id="loginTitle">Sign in</h2>
-        <p class="sub">
-          Keeps your entries safe in your account and on all your devices.
-        </p>
-        <div class="field">
-          <label for="loginEmail">Email</label
-          ><input
-            id="loginEmail"
-            type="email"
-            autocomplete="username"
-            required
-          />
-        </div>
-        <div class="field">
-          <label for="loginPassword">Password</label
-          ><input
-            id="loginPassword"
-            type="password"
-            autocomplete="current-password"
-            required
-          />
-        </div>
-        <p class="form-error" id="loginError" role="alert"></p>
-        <div class="modal-actions">
-          <button type="button" class="secondary" data-close>Cancel</button
-          ><button class="primary" id="loginSubmit">Sign in</button>
-        </div>
-      </form>
-    </dialog>
-    <dialog id="clearDialog" aria-labelledby="clearTitle">
-      <h2 id="clearTitle">Clear all data?</h2>
-      <p class="sub">
-        This removes every expense and payment saved in this browser. Download a
-        backup first if you might want them again. <span id="clearNote"></span>
-      </p>
-      <div class="modal-actions">
-        <button class="secondary" data-close>Cancel</button>
-        <button class="secondary" id="clearBackup">Download backup</button>
-        <button class="danger" id="confirmClear">Clear everything</button>
-      </div>
-    </dialog>
-
-    <div class="toast" id="toast" role="status" hidden>
-      <span id="toastText"></span><button id="undoBtn">Undo</button>
-    </div>
-
-    <script src="src/js/app.js"></script>
-    <script src="src/js/supabase-config.js"></script>
-    <script src="src/js/supabase.js"></script>
-    <script src="src/js/sync.js"></script>
-    <script>
-      // Offline support, only when opened from a website (not by double-clicking the file).
-      if ("serviceWorker" in navigator && location.protocol.startsWith("http"))
-        navigator.serviceWorker.register("/sw.js");
-    </script>
-  </body>
+  <script src="src/js/app.js"></script>
+  <script src="src/js/supabase-config.js"></script>
+  <!-- Sign-in and sync are off for now. To turn them back on, uncomment the next line.
+  <script src="src/js/supabase.js"></script> -->
+  <script src="src/js/sync.js"></script>
+  <script>
+    // Keep the original PWA entry point; register it when the deployed worker exists.
+    if ("serviceWorker" in navigator && location.protocol.startsWith("http"))
+      navigator.serviceWorker.register("/sw.js").catch(() => {});
+  </script>
+</body>
 </html>
